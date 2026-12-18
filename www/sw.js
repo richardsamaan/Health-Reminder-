@@ -1,6 +1,6 @@
 // Health Reminder service worker: network first, cache as offline fallback.
 // Bump VERSION on every release so phones never keep an old copy.
-const VERSION = 'hr-v1.0.0';
+const VERSION = 'hr-v1.0.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './lib/pdf-lib.min.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
