@@ -1,0 +1,21 @@
+{
+  "name": "health-reminder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Health Reminder: medicine reminders, weight tracking and medical reports",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.2",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

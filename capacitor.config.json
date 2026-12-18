@@ -1,0 +1,13 @@
+{
+  "appId": "com.richardsamaan.healthreminder",
+  "appName": "Health Reminder",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_pill",
+      "iconColor": "#1f9d6b",
+      "sound": "chime.wav"
+    }
+  }
+}

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f9d6b">
+<title>Health Reminder</title>
+<meta name="claude:search" content="A personal health app with medicine reminders, a daily dose checklist, a weight tracker with a trend chart, and a store for lab and medical reports that merges them into one PDF. People mark each dose taken, snoozed or skipped, log their weight, and attach photos or PDFs. Clean white mobile layout with soft green accents, in English and Arabic. Also called a pill reminder, medication tracker or health log.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Health">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f5,#0e1412);--card:light-dark(#ffffff,#17201c);--ink:light-dark(#14201a,#e6eee9);--mut:light-dark(#5b6a62,#9badA3);--line:light-dark(#e1e8e4,#26312c);--g:light-dark(#1f9d6b,#43c590);--gd:light-dark(#137451,#7fdcb3);--gs:light-dark(#e2f4eb,#173a2b);--red:light-dark(#c4443a,#f07d72);--rs:light-dark(#fbeceb,#3a1f1c);--amb:light-dark(#a86a08,#f0b955);--as:light-dark(#fbf1dd,#3a2e15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:0 16px}
+input,select,textarea{font-size:16px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+header{padding:calc(20px + env(safe-area-inset-top)) 0 12px;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--g);display:grid;place-items:center;flex:none}
+.logo svg{width:24px;height:24px;stroke:#fff}
+header h1{font-size:20px}
+header p{margin:0;color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:14px}
+.sample{font-size:13px;color:var(--mut);margin:4px 0 12px}
+.pri{background:var(--g);color:#fff;font-weight:500}
+.sec{background:var(--gs);color:var(--gd);font-weight:500}
+.ghost{border:1px solid var(--line);background:var(--card)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.err{color:var(--red);font-size:13px;min-height:1em;margin:6px 0 0}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;background:var(--gs);color:var(--gd);font-weight:500}
+.tag.red{background:var(--rs);color:var(--red)}.tag.amb{background:var(--as);color:var(--amb)}.tag.grey{background:var(--line);color:var(--mut)}
+.sec-h{display:flex;align-items:center;gap:8px;margin:20px 0 10px}
+.sec-h h2{font-size:18px;flex:1}
+</style>
+<div class="app">
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M7 7l7 7"/></svg></div>
+  <div class="sp"><h1 id="hTitle">Health Reminder</h1><p id="hSub"></p></div>
+</header>
+
+<style>
+.hero{display:flex;gap:16px;align-items:center}
+.ring{width:96px;height:96px;flex:none;position:relative}
+.ring svg{width:96px;height:96px;transform:rotate(-90deg)}
+:root[dir=rtl] .ring svg{transform:rotate(-90deg) scaleY(-1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:600}
+.dose{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
+.dose:first-child{border-top:0}
+.time{width:64px;flex:none;font-weight:600;font-size:15px}
+.dose h3{font-size:16px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acts button{min-height:40px;padding:0 14px;font-size:14px}
+.dose.done{opacity:.72}
+</style>
+<main id="v"></main>
+</div>
+
+<style>
+nav{position:fixed;inset-inline:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:5}
+nav div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:560px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:12px;color:var(--mut);border-radius:12px;min-height:52px}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--gd);background:var(--gs);font-weight:500}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.4);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.pane{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.pane h2{font-size:20px;margin-bottom:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips label{margin:0;display:flex}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span{border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:14px;color:var(--ink);cursor:pointer;min-height:40px;display:flex;align-items:center}
+.chips input:checked+span{background:var(--g);border-color:var(--g);color:#fff}
+.chips input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+.toast{position:fixed;inset-inline:16px;bottom:calc(84px + env(safe-area-inset-bottom));margin:0 auto;max-width:520px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;z-index:20;font-size:15px;display:flex;align-items:center;gap:8px;min-height:48px}
+.dnav{display:flex;align-items:center;gap:4px;margin-bottom:12px}
+.dnav b{flex:1;text-align:center;font-size:16px}
+.dnav button{min-width:44px;padding:0;font-size:20px;border:1px solid var(--line);background:var(--card)}
+:root[dir=rtl] .dnav .ar{transform:scaleX(-1)}
+.lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:grid;place-items:center;padding:24px}
+.lock form{width:100%;max-width:340px}
+.opt{display:grid;gap:8px;margin-top:12px}
+.opt label{margin:0;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--ink);font-size:16px;cursor:pointer;min-height:48px}
+.opt input{width:20px;height:20px;min-height:0;accent-color:var(--g)}
+</style>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<div class="sheet" id="sheet" hidden><div class="pane" id="pane" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<style>
+.med{display:flex;gap:12px}
+.pillic{width:44px;height:44px;border-radius:14px;background:var(--gs);display:grid;place-items:center;flex:none}
+.pillic svg{width:24px;height:24px;stroke:var(--gd);fill:none;stroke-width:1.8;stroke-linecap:round}
+.dots{display:flex;gap:6px;margin-top:10px}
+.dots i{width:22px;height:22px;border-radius:50%;background:var(--line);display:block;font-style:normal;font-size:10px;text-align:center;line-height:22px;color:var(--mut)}
+.dots i.t{background:var(--g)}.dots i.m{background:var(--red)}.dots i.s{background:var(--mut)}.dots i.p{background:transparent;border:2px dashed var(--g)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;background:var(--c)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.seg button{min-height:38px;font-size:14px;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--gd);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.chart{width:100%;height:220px;display:block;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:12px}
+.stats div{background:var(--bg);border-radius:12px;padding:10px}
+.stats small{display:block;color:var(--mut);font-size:13px}
+.stats b{font-size:18px;font-weight:600}
+.rep{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.rep:first-child{border-top:0}
+.rep input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--g)}
+.thumb{width:52px;height:52px;border-radius:10px;background:var(--gs);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--gd);font-size:12px;font-weight:600}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.wl{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.wl:first-child{border-top:0}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const tm=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>ds(new Date());
+
+const T={
+en:{app:'Health Reminder',today:'Today',meds:'Medicines',weight:'Weight',reports:'Reports',settings:'Settings',
+taken:'Taken',skip:'Skip',snooze:'Snooze',skipped:'Skipped',missed:'Missed',due:'Due now',upcoming:'Upcoming',snoozed:'Snoozed until {t}',
+ofTaken:'{a} of {b} taken',allDone:'All doses done for today',left:'{n} still to take',noDoses:'No doses today. Add a medicine to start.',
+sample:'Sample data. Clear it in Settings.',addMed:'Add medicine',editMed:'Edit medicine',name:'Medicine name',strength:'Strength',form:'Form',amount:'Amount per dose',notes:'Notes',
+times:'Times',addTime:'Add time',schedule:'Schedule',daily:'Every day',chosen:'Chosen days',every:'Every X days',everyN:'Every {n} days',start:'Start date',end:'End date (empty = ongoing)',ongoing:'Ongoing',
+count:'Pills in stock (optional)',low:'{n} left · refill soon',save:'Save',cancel:'Cancel',del:'Delete',last7:'Last 7 days',adh:'{p}% on time',
+needName:'Enter the medicine name.',needTime:'Add at least one time.',
+forms:['Tablet','Capsule','Syrup','Injection','Drops','Cream','Inhaler','Other'],days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+lgT:'Taken',lgM:'Missed',lgS:'Skipped',lgP:'Today',
+addW:'Log weight',kg:'kg',date:'Date',note:'Note (optional)',p7:'7 days',p30:'30 days',p90:'3 months',pAll:'All',
+st:'Start',cur:'Current',chg:'Change',low2:'Lowest',high:'Highest',target:'Target weight (kg)',noW:'No weight entries yet.',history:'History',needW:'Enter a weight between 20 and 300 kg.',
+addR:'Add report',file:'Photo or PDF',title:'Title',type:'Type',types:['Lab test','X-ray or scan','Prescription','Doctor report','Other'],clinic:'Doctor or clinic',
+selAll:'Select all',merge:'Merge {n} into one PDF',building:'Building PDF…',noR:'No reports yet. Add a photo or PDF of a lab test or medical report.',needFile:'Choose a photo or PDF.',needTitle:'Enter a title.',
+pdfDone:'PDF saved',pdfFail:'The PDF couldn’t be saved.',skippedFiles:'Some files couldn’t be added: {n}',
+profile:'Profile',pname:'Name',dob:'Date of birth',blood:'Blood type',allergies:'Allergies',emergency:'Emergency contact',lang:'Language',interval:'Repeat reminder every',min:'{n} minutes',
+backup:'Backup',exp:'Export backup',imp:'Restore backup',clear:'Clear all data',clearQ:'Delete all medicines, logs, weights and reports on this device? This can’t be undone.',
+saved:'Saved',restored:'Backup restored',badFile:'That file isn’t a Health Reminder backup.',
+phone:'Lock-screen reminders, app lock and the Calendar backup turn on in the phone version.',
+cover:'Medical reports',contents:'Contents',created:'Created',ver:'Version 1.0',
+change:'Change',notYet:'Not taken',takenAt:'Time taken',undo:'Undo',markedT:'Marked as taken',markedS:'Marked as skipped',prevD:'Previous day',nextD:'Next day',backToday:'Back to today',changeH:'Change this dose',was:'Scheduled {t}',
+doseBody:'Dose time. Open the app to confirm.',remH:'Reminders on this phone',notifOk:'Notifications allowed',notifAllow:'Allow notifications',exactOk:'Exact alarms allowed',exactAllow:'Allow exact alarms',
+batteryTip:'So reminders never arrive late: phone Settings, then Apps, Health Reminder, Battery, Unrestricted. Also add Health Reminder to Do Not Disturb exceptions.',test:'Send a test reminder',testSent:'A test reminder will ring in 5 seconds.',
+cal:'iPhone Calendar backup',calBtn:'Add reminders to iPhone Calendar',calTip:'Calendar alarms ring even with no internet. After you change a medicine, delete the old Health Reminder events in Calendar and press this again.',
+calSaved:'Calendar file ready. Choose Add All.',install:'To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen.',focusTip:'In iPhone Settings, then Focus, add Health Reminder and Calendar to Allowed Apps.',
+lockH:'App lock',lockSet:'Set PIN',lockChange:'Change PIN',lockOff:'Turn off lock',pin:'PIN (4 to 8 digits)',pin2:'Repeat PIN',pinBad:'Use 4 to 8 digits.',pinMismatch:'The PINs don’t match.',
+unlock:'Unlock',enterPin:'Enter your PIN',wrongPin:'Wrong PIN. Try again.',forgot:'Forgot PIN?',forgotQ:'Without the PIN, the only way in is to delete all data on this device. Delete everything?',lockOn:'App lock is on. The app asks for the PIN when it opens.',lockOffT:'App lock is off.'},
+ar:{app:'تذكير الصحة',today:'اليوم',meds:'الأدوية',weight:'الوزن',reports:'التقارير',settings:'الإعدادات',
+taken:'تم التناول',skip:'تخطي',snooze:'تأجيل',skipped:'تم التخطي',missed:'فائتة',due:'حان الموعد',upcoming:'قادمة',snoozed:'مؤجلة حتى {t}',
+ofTaken:'{a} من {b} تم تناولها',allDone:'اكتملت جرعات اليوم',left:'متبقٍ {n}',noDoses:'لا توجد جرعات اليوم. أضف دواءً للبدء.',
+sample:'بيانات تجريبية. يمكنك حذفها من الإعدادات.',addMed:'إضافة دواء',editMed:'تعديل الدواء',name:'اسم الدواء',strength:'التركيز',form:'الشكل',amount:'الكمية لكل جرعة',notes:'ملاحظات',
+times:'الأوقات',addTime:'إضافة وقت',schedule:'الجدول',daily:'كل يوم',chosen:'أيام محددة',every:'كل عدد من الأيام',everyN:'كل {n} أيام',start:'تاريخ البدء',end:'تاريخ الانتهاء (فارغ = مستمر)',ongoing:'مستمر',
+count:'عدد الحبوب المتوفرة (اختياري)',low:'متبقٍ {n} · أعد التعبئة قريبًا',save:'حفظ',cancel:'إلغاء',del:'حذف',last7:'آخر 7 أيام',adh:'الالتزام {p}%',
+needName:'أدخل اسم الدواء.',needTime:'أضف وقتًا واحدًا على الأقل.',
+forms:['قرص','كبسولة','شراب','حقنة','قطرة','كريم','بخاخ','أخرى'],days:['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'],
+lgT:'تم',lgM:'فائتة',lgS:'تخطي',lgP:'اليوم',
+addW:'تسجيل الوزن',kg:'كغ',date:'التاريخ',note:'ملاحظة (اختياري)',p7:'7 أيام',p30:'30 يومًا',p90:'3 أشهر',pAll:'الكل',
+st:'البداية',cur:'الحالي',chg:'التغير',low2:'الأدنى',high:'الأعلى',target:'الوزن المستهدف (كغ)',noW:'لا توجد أوزان مسجلة بعد.',history:'السجل',needW:'أدخل وزنًا بين 20 و300 كغ.',
+addR:'إضافة تقرير',file:'صورة أو ملف PDF',title:'العنوان',type:'النوع',types:['تحليل مخبري','أشعة أو تصوير','وصفة طبية','تقرير طبيب','أخرى'],clinic:'الطبيب أو العيادة',
+selAll:'تحديد الكل',merge:'دمج {n} في ملف PDF واحد',building:'جارٍ إنشاء الملف…',noR:'لا توجد تقارير بعد. أضف صورة أو ملف PDF لتحليل أو تقرير طبي.',needFile:'اختر صورة أو ملف PDF.',needTitle:'أدخل العنوان.',
+pdfDone:'تم حفظ ملف PDF',pdfFail:'تعذر حفظ ملف PDF.',skippedFiles:'تعذر إضافة بعض الملفات: {n}',
+profile:'الملف الشخصي',pname:'الاسم',dob:'تاريخ الميلاد',blood:'فصيلة الدم',allergies:'الحساسية',emergency:'جهة اتصال للطوارئ',lang:'اللغة',interval:'تكرار التذكير كل',min:'{n} دقائق',
+backup:'النسخ الاحتياطي',exp:'تصدير نسخة احتياطية',imp:'استعادة نسخة احتياطية',clear:'حذف كل البيانات',clearQ:'حذف كل الأدوية والسجلات والأوزان والتقارير من هذا الجهاز؟ لا يمكن التراجع عن ذلك.',
+saved:'تم الحفظ',restored:'تمت استعادة النسخة',badFile:'هذا الملف ليس نسخة احتياطية من التطبيق.',
+phone:'تذكيرات شاشة القفل وقفل التطبيق ونسخة التقويم تعمل في نسخة الهاتف.',
+cover:'التقارير الطبية',contents:'المحتويات',created:'تاريخ الإنشاء',ver:'الإصدار 1.0',
+change:'تغيير',notYet:'لم تؤخذ',takenAt:'وقت التناول',undo:'تراجع',markedT:'تم التسجيل: تم التناول',markedS:'تم التسجيل: تم التخطي',prevD:'اليوم السابق',nextD:'اليوم التالي',backToday:'العودة إلى اليوم',changeH:'تغيير هذه الجرعة',was:'الموعد {t}',
+doseBody:'حان موعد الجرعة. افتح التطبيق للتأكيد.',remH:'التذكيرات على هذا الهاتف',notifOk:'الإشعارات مسموحة',notifAllow:'السماح بالإشعارات',exactOk:'المنبهات الدقيقة مسموحة',exactAllow:'السماح بالمنبهات الدقيقة',
+batteryTip:'حتى لا تتأخر التذكيرات: إعدادات الهاتف، ثم التطبيقات، تذكير الصحة، البطارية، غير مقيد. وأضف التطبيق إلى استثناءات وضع عدم الإزعاج.',test:'إرسال تذكير تجريبي',testSent:'سيرن تذكير تجريبي بعد 5 ثوانٍ.',
+cal:'نسخة تقويم iPhone الاحتياطية',calBtn:'إضافة التذكيرات إلى تقويم iPhone',calTip:'منبهات التقويم ترن حتى دون إنترنت. بعد تعديل أي دواء، احذف أحداث تذكير الصحة القديمة من التقويم واضغط هنا مرة أخرى.',
+calSaved:'ملف التقويم جاهز. اختر إضافة الكل.',install:'للتثبيت على iPhone: افتح هذه الصفحة في Safari، ثم مشاركة، ثم إضافة إلى الشاشة الرئيسية.',focusTip:'في إعدادات iPhone، ثم التركيز، أضف تذكير الصحة والتقويم إلى التطبيقات المسموح بها.',
+lockH:'قفل التطبيق',lockSet:'تعيين رمز PIN',lockChange:'تغيير رمز PIN',lockOff:'إيقاف القفل',pin:'رمز PIN (من 4 إلى 8 أرقام)',pin2:'أعد إدخال الرمز',pinBad:'استخدم من 4 إلى 8 أرقام.',pinMismatch:'الرمزان غير متطابقين.',
+unlock:'فتح',enterPin:'أدخل رمز PIN',wrongPin:'رمز خاطئ. حاول مرة أخرى.',forgot:'نسيت الرمز؟',forgotQ:'دون الرمز، الطريقة الوحيدة للدخول هي حذف كل البيانات على هذا الجهاز. حذف كل شيء؟',lockOn:'قفل التطبيق مفعّل. يطلب التطبيق الرمز عند فتحه.',lockOffT:'قفل التطبيق متوقف.'}};
+
+const KEY='health-reminder-v1';
+let S=null;
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return null}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}resched()}
+function t(k,v){let s=(T[S.lang]||T.en)[k]??T.en[k]??k;if(v)for(const x in v)s=String(s).replace('{'+x+'}',v[x]);return s}
+const loc=()=>S.lang==='ar'?'ar-u-nu-latn':'en-GB';
+const fmtT=s=>{const[h,m]=s.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);return d.toLocaleTimeString(loc(),{hour:'numeric',minute:'2-digit'})};
+const fmtD=(s,o)=>pd(s).toLocaleDateString(loc(),o||{day:'numeric',month:'short',year:'numeric'});
+const num=(n,d=1)=>Number(n).toLocaleString(loc(),{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function seed(){
+  const td=today(),st=addDays(td,-40);
+  const meds=[
+    {id:'m1',name:'Panadol',strength:'500 mg',form:0,amount:'1 tablet',notes:'After food',times:['08:00','20:00'],rule:'daily',days:[0,1,2,3,4,5,6],every:2,start:st,end:'',count:18},
+    {id:'m2',name:'Vitamin D3',strength:'1000 IU',form:1,amount:'1 capsule',notes:'',times:['09:00'],rule:'daily',days:[0,1,2,3,4,5,6],every:2,start:st,end:'',count:''},
+    {id:'m3',name:'Omega 3',strength:'1000 mg',form:1,amount:'1 capsule',notes:'With lunch',times:['13:30'],rule:'days',days:[1,3,5],every:2,start:st,end:'',count:6}];
+  const logs={},pat='tttttmtttsttttmttttt';let k=0;
+  for(let i=6;i>=1;i--){const d=addDays(td,-i);for(const m of meds){if(!activeOn(m,d))continue;for(const x of m.times){const c=pat[k++%pat.length];if(c!=='m')logs[`${m.id}|${d}|${x}`]={s:c==='t'?'taken':'skipped',at:Date.now()}}}}
+  const weights={};for(let i=34;i>=0;i--){const d=addDays(td,-i);if(i%4===2)continue;weights[d]=+(84.6-(34-i)*0.065+Math.sin(i*1.7)*0.35).toFixed(1)}
+  return {v:1,lang:'en',interval:10,sample:true,meds,logs,weights,target:80,profile:{name:'',dob:'',blood:'',allergies:'',emergency:''}};
+}
+function blank(){return {v:1,lang:S?.lang||'en',interval:10,sample:false,meds:[],logs:{},weights:{},target:'',profile:{name:'',dob:'',blood:'',allergies:'',emergency:''}}}
+
+function activeOn(m,d){if(m.start&&d<m.start)return false;if(m.end&&d>m.end)return false;
+  if(m.rule==='days')return m.days.includes(pd(d).getDay());
+  if(m.rule==='every'){const n=Math.max(1,+m.every||1);const diff=Math.round((pd(d)-pd(m.start||d))/864e5);return diff%n===0}
+  return true}
+function dosesFor(d){const o=[];for(const m of S.meds){if(!activeOn(m,d))continue;for(const x of m.times)o.push({m,t:x,key:`${m.id}|${d}|${x}`,d})}return o.sort((a,b)=>tm(a.t)-tm(b.t))}
+function statusOf(x){const l=S.logs[x.key],td=today();
+  if(l&&(l.s==='taken'||l.s==='skipped'))return l.s;
+  if(x.d<td)return 'missed';if(x.d>td)return 'upcoming';
+  const later=[...x.m.times].sort((a,b)=>tm(a)-tm(b)).find(y=>tm(y)>tm(x.t));
+  if(later&&nowMin()>=tm(later))return 'missed';
+  if(l&&l.s==='snoozed'&&Date.now()<l.u)return 'snoozed';
+  return nowMin()>=tm(x.t)?'due':'upcoming'}
+
+const ICON={
+today:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/>',
+meds:'<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M7 7l7 7"/>',
+weight:'<rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8 10a5 5 0 0 1 8 0"/><path d="M12 10l1.5-2"/>',
+reports:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
+const VIEWS=['today','meds','weight','reports','settings'];
+let view='today',period=30,sel=new Set(),vd='';
+
+function toast(m,undo){const e=$('#toast');e.innerHTML=`<span class="sp"></span>${undo?`<button type="button" id="undoB" style="color:var(--bg);font-weight:600;min-height:36px;padding:0 10px;text-decoration:underline">${esc(t('undo'))}</button>`:''}`;
+  e.firstChild.textContent=m;e.hidden=false;if(undo)$('#undoB').onclick=()=>{e.hidden=true;undo()};clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,undo?6000:2600)}
+function setDose(k,s,at){const m=S.meds.find(m=>m.id===k.split('|')[0]);const prev=S.logs[k]?.s;
+  if(m&&m.count!==''){if(prev==='taken'&&s!=='taken')m.count++;else if(s==='taken'&&prev!=='taken'&&m.count>0)m.count--}
+  if(s)S.logs[k]={s,at:at||Date.now()};else delete S.logs[k];persist()}
+function openSheet(html){$('#pane').innerHTML=html;$('#sheet').hidden=false;$('#pane').querySelector('input,select,button')?.focus()}
+function closeSheet(){$('#sheet').hidden=true;$('#pane').innerHTML=''}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+
+function render(){
+  document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  document.title=t('app');$('#hTitle').textContent=S.profile.name?`${t('app')} · ${S.profile.name}`:t('app');
+  $('#hSub').textContent=new Date().toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'});
+  $('#nav').innerHTML=VIEWS.map(v=>`<button data-v="${v}" ${v===view?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[v]}</svg>${esc(t(v))}</button>`).join('');
+  ({today:vToday,meds:vMeds,weight:vWeight,reports:vReports,settings:vSettings})[view]();
+}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render();scrollTo(0,0)});
+
+/* Today */
+function vToday(){
+  const td=today();if(!vd||vd>td)vd=td;const isT=vd===td;
+  const list=dosesFor(vd);const st=list.map(statusOf);
+  const done=st.filter(s=>s==='taken').length,tot=list.length,open=st.filter(s=>s==='due'||s==='snoozed'||s==='upcoming').length;
+  const C=2*Math.PI*40,f=tot?done/tot:0;
+  const tagOf={taken:['',t('taken')],skipped:['grey',t('skipped')],missed:['red',t('missed')],due:['amb',t('due')],upcoming:['grey',t('upcoming')]};
+  $('#v').innerHTML=`
+  ${S.sample?`<p class="sample">${esc(t('sample'))}</p>`:''}
+  <div class="dnav"><button data-a="prev" aria-label="${esc(t('prevD'))}"><span class="ar" style="display:inline-block">‹</span></button>
+  <b>${esc(isT?t('today'):fmtD(vd,{weekday:'long',day:'numeric',month:'long'}))}</b>
+  ${isT?'<span style="width:44px"></span>':`<button data-a="next" aria-label="${esc(t('nextD'))}"><span class="ar" style="display:inline-block">›</span></button>`}</div>
+  ${isT?'':`<button class="sec" data-a="today" style="width:100%;margin-bottom:12px">${esc(t('backToday'))}</button>`}
+  <section class="card hero">
+    <div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--gs)" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="var(--g)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*f} ${C}"/></svg><b>${tot?Math.round(f*100)+'%':'–'}</b></div>
+    <div><h2 style="font-size:20px">${esc(t('ofTaken',{a:done,b:tot}))}</h2><p class="mut" style="margin:4px 0 0">${esc(tot&&!open?t('allDone'):t('left',{n:open}))}</p></div>
+  </section>
+  <section class="card">${tot?list.map((x,i)=>{const s=st[i],l=S.logs[x.key];
+    const tg=s==='snoozed'?['amb',t('snoozed',{t:new Date(l.u).toLocaleTimeString(loc(),{hour:'numeric',minute:'2-digit'})})]:tagOf[s];
+    const act=isT&&(s==='due'||s==='snoozed'||s==='upcoming');
+    const tk=s==='taken'&&l?.at?' · '+new Date(l.at).toLocaleTimeString(loc(),{hour:'numeric',minute:'2-digit'}):'';
+    return `<div class="dose ${act?'':'done'}"><div class="time">${esc(fmtT(x.t))}</div><div class="sp">
+      <div class="row"><h3 class="sp">${esc(x.m.name)} ${esc(x.m.strength)}</h3><span class="tag ${tg[0]}">${esc(tg[1]+tk)}</span></div>
+      <div class="mut">${esc([x.m.amount,x.m.notes].filter(Boolean).join(' · '))}</div>
+      ${act?`<div class="acts"><button class="pri" data-a="taken" data-k="${esc(x.key)}">${esc(t('taken'))}</button><button class="sec" data-a="snooze" data-k="${esc(x.key)}">${esc(t('snooze'))}</button><button class="ghost" data-a="skipped" data-k="${esc(x.key)}">${esc(t('skip'))}</button></div>`
+      :s!=='upcoming'?`<div class="acts"><button class="ghost" data-a="change" data-k="${esc(x.key)}">${esc(t('change'))}</button></div>`:''}
+    </div></div>`}).join(''):`<p class="mut">${esc(t('noDoses'))}</p>`}</section>`;
+}
+$('#v').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||view!=='today')return;
+  const k=b.dataset.k,a=b.dataset.a;
+  if(a==='prev'){vd=addDays(vd,-1);return render()}
+  if(a==='next'){vd=addDays(vd,1);return render()}
+  if(a==='today'){vd=today();return render()}
+  if(a==='change')return changeForm(k);
+  if(a==='snooze'){S.logs[k]={s:'snoozed',u:Date.now()+S.interval*6e4};persist();return render()}
+  const before=S.logs[k]?{...S.logs[k]}:null;setDose(k,a);render();
+  toast(t(a==='taken'?'markedT':'markedS'),()=>{setDose(k,before&&before.s!=='snoozed'?before.s:'',before?.at);if(before?.s==='snoozed')S.logs[k]=before;persist();render()})});
+function changeForm(k){
+  const [id,d,tt]=k.split('|');const m=S.meds.find(m=>m.id===id);if(!m)return;const l=S.logs[k];const cur=l?.s==='taken'||l?.s==='skipped'?l.s:'';
+  const at=l?.s==='taken'&&l.at?new Date(l.at):null;const atV=at?`${pad(at.getHours())}:${pad(at.getMinutes())}`:tt;
+  openSheet(`<form id="cf" novalidate><h2>${esc(t('changeH'))}</h2>
+  <p class="mut" style="margin:0">${esc(m.name)} ${esc(m.strength)} · ${esc(fmtD(d,{weekday:'short',day:'numeric',month:'short'}))} · ${esc(t('was',{t:fmtT(tt)}))}</p>
+  <div class="opt">${[['taken',t('taken')],['skipped',t('skipped')],['',t('notYet')]].map(([v,lb])=>`<label><input type="radio" name="cs" value="${v}" ${cur===v?'checked':''}>${esc(lb)}</label>`).join('')}</div>
+  <div id="atW" ${cur==='taken'?'':'hidden'}><label for="c-at">${esc(t('takenAt'))}</label><input id="c-at" type="time" value="${esc(atV)}"></div>
+  <div class="row" style="margin-top:16px"><button class="pri sp" type="submit">${esc(t('save'))}</button><button type="button" class="ghost" id="cc">${esc(t('cancel'))}</button></div></form>`);
+  $('#cc').onclick=closeSheet;
+  $('#pane').onchange=e=>{if(e.target.name==='cs')$('#atW').hidden=e.target.value!=='taken'};
+  $('#cf').onsubmit=e=>{e.preventDefault();const s=document.querySelector('[name=cs]:checked')?.value??cur;let when;
+    if(s==='taken'){const v=$('#c-at').value||tt;const dt=pd(d);const[h,mi]=v.split(':').map(Number);dt.setHours(h,mi,0,0);when=dt.getTime()}
+    setDose(k,s,when);closeSheet();toast(t('saved'));render()};
+}
+
+/* Medicines */
+function dayStatus(m,d){const xs=dosesFor(d).filter(x=>x.m.id===m.id);if(!xs.length)return '';const ss=xs.map(statusOf);
+  if(d===today())return ss.every(s=>s==='taken')?'t':'p';
+  if(ss.includes('missed'))return 'm';if(ss.includes('skipped'))return 's';return 't'}
+function adherence(m){let a=0,b=0;for(let i=6;i>=0;i--){for(const x of dosesFor(addDays(today(),-i)).filter(x=>x.m.id===m.id)){const s=statusOf(x);if(['taken','missed','skipped'].includes(s)){b++;if(s==='taken')a++}}}return b?Math.round(a/b*100):null}
+function sched(m){if(m.rule==='days')return m.days.slice().sort().map(d=>t('days')[d]).join(', ');if(m.rule==='every')return t('everyN',{n:m.every});return t('daily')}
+function vMeds(){
+  const td=today();
+  $('#v').innerHTML=`<div class="sec-h"><h2>${esc(t('meds'))}</h2><button class="pri" id="addMed">+ ${esc(t('addMed'))}</button></div>
+  ${S.meds.length?S.meds.map(m=>{const p=adherence(m);const ended=m.end&&m.end<td;
+    return `<section class="card"><div class="med"><div class="pillic"><svg viewBox="0 0 24 24">${ICON.meds}</svg></div><div class="sp">
+    <div class="row"><h3 class="sp" style="font-size:17px">${esc(m.name)} ${esc(m.strength)}</h3><button class="ghost" data-edit="${esc(m.id)}" style="min-height:38px;font-size:14px">${esc(t('editMed'))}</button></div>
+    <div class="mut">${esc([t('forms')[m.form],m.amount].filter(Boolean).join(' · '))}</div>
+    <div style="margin-top:6px;font-size:15px">${esc(m.times.map(fmtT).join(' · '))} — ${esc(sched(m))}</div>
+    <div class="row" style="margin-top:8px">${ended?`<span class="tag grey">${esc(fmtD(m.end))}</span>`:`<span class="tag">${esc(m.end?fmtD(m.end):t('ongoing'))}</span>`}
+      ${m.count!==''&&m.count<=7?`<span class="tag amb">${esc(t('low',{n:m.count}))}</span>`:''}
+      ${p!==null?`<span class="tag grey">${esc(t('adh',{p}))}</span>`:''}</div>
+    <div class="mut" style="margin-top:10px">${esc(t('last7'))}</div>
+    <div class="dots">${[6,5,4,3,2,1,0].map(i=>{const d=addDays(td,-i);const c=dayStatus(m,d);return `<i class="${c}" title="${esc(fmtD(d))}">${c?'':'·'}</i>`}).join('')}</div>
+    </div></div></section>`}).join('')+`<div class="legend"><span style="--c:var(--g)">${esc(t('lgT'))}</span><span style="--c:var(--red)">${esc(t('lgM'))}</span><span style="--c:var(--mut)">${esc(t('lgS'))}</span></div>`
+  :`<section class="card"><p class="mut">${esc(t('noDoses'))}</p></section>`}`;
+  $('#addMed').onclick=()=>medForm();
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>medForm(S.meds.find(m=>m.id===b.dataset.edit)));
+}
+function medForm(m){
+  const n=!m;m=m?structuredClone(m):{id:uid(),name:'',strength:'',form:0,amount:'',notes:'',times:['08:00'],rule:'daily',days:[0,1,2,3,4,5,6],every:2,start:today(),end:'',count:''};
+  const draw=()=>{openSheet(`<form id="mf" novalidate><h2>${esc(t(n?'addMed':'editMed'))}</h2>
+  <label for="f-name">${esc(t('name'))}</label><input id="f-name" value="${esc(m.name)}" placeholder="Panadol">
+  <div class="row"><div class="sp"><label for="f-str">${esc(t('strength'))}</label><input id="f-str" value="${esc(m.strength)}" placeholder="500 mg"></div>
+  <div class="sp"><label for="f-form">${esc(t('form'))}</label><select id="f-form">${t('forms').map((x,i)=>`<option value="${i}" ${i==m.form?'selected':''}>${esc(x)}</option>`).join('')}</select></div></div>
+  <label for="f-amt">${esc(t('amount'))}</label><input id="f-amt" value="${esc(m.amount)}" placeholder="1 tablet">
+  <label for="f-notes">${esc(t('notes'))}</label><input id="f-notes" value="${esc(m.notes)}" placeholder="After food">
+  <label>${esc(t('times'))}</label><div id="times">${m.times.map((x,i)=>`<div class="row" style="margin-bottom:6px"><input type="time" id="f-t${i}" value="${esc(x)}" class="sp" data-ti="${i}">${m.times.length>1?`<button type="button" class="ghost" data-rm="${i}" aria-label="${esc(t('del'))}">✕</button>`:''}</div>`).join('')}</div>
+  <button type="button" class="sec" id="addT">+ ${esc(t('addTime'))}</button>
+  <label>${esc(t('schedule'))}</label><div class="chips">${['daily','days','every'].map(r=>`<label><input type="radio" name="rule" value="${r}" ${m.rule===r?'checked':''}><span>${esc(t(r==='days'?'chosen':r))}</span></label>`).join('')}</div>
+  ${m.rule==='days'?`<div class="chips" style="margin-top:8px">${t('days').map((d,i)=>`<label><input type="checkbox" name="day" value="${i}" ${m.days.includes(i)?'checked':''}><span>${esc(d)}</span></label>`).join('')}</div>`:''}
+  ${m.rule==='every'?`<label for="f-every">${esc(t('every'))}</label><input id="f-every" type="number" min="1" max="60" inputmode="numeric" value="${esc(m.every)}">`:''}
+  <div class="row"><div class="sp"><label for="f-start">${esc(t('start'))}</label><input id="f-start" type="date" value="${esc(m.start)}"></div>
+  <div class="sp"><label for="f-end">${esc(t('end'))}</label><input id="f-end" type="date" value="${esc(m.end)}"></div></div>
+  <label for="f-count">${esc(t('count'))}</label><input id="f-count" type="number" min="0" inputmode="numeric" value="${esc(m.count)}">
+  <p class="err" id="ferr" role="alert"></p>
+  <div class="row" style="margin-top:8px"><button class="pri sp" type="submit">${esc(t('save'))}</button><button type="button" class="ghost" id="fc">${esc(t('cancel'))}</button>${n?'':`<button type="button" class="ghost" id="fd" style="color:var(--red)">${esc(t('del'))}</button>`}</div></form>`)};
+  const read=()=>{const g=i=>$('#'+i);m.name=g('f-name').value.trim();m.strength=g('f-str').value.trim();m.form=+g('f-form').value;m.amount=g('f-amt').value.trim();m.notes=g('f-notes').value.trim();
+    m.times=[...document.querySelectorAll('[data-ti]')].map(e=>e.value).filter(Boolean);
+    m.rule=document.querySelector('[name=rule]:checked')?.value||'daily';
+    if(document.querySelector('[name=day]'))m.days=[...document.querySelectorAll('[name=day]:checked')].map(e=>+e.value);
+    if(g('f-every'))m.every=Math.max(1,+g('f-every').value||1);
+    m.start=g('f-start').value||today();m.end=g('f-end').value;m.count=g('f-count').value===''?'':Math.max(0,+g('f-count').value)};
+  const bind=()=>{
+    $('#pane').oninput=e=>{if(e.target.id==='f-name'||e.target.dataset.ti!==undefined)$('#ferr').textContent=''};
+    $('#pane').onchange=e=>{if(e.target.name==='rule'){read();m.rule=e.target.value;if(m.rule==='days'&&!m.days.length)m.days=[0,1,2,3,4,5,6];draw();bind()}};
+    $('#addT').onclick=()=>{read();m.times.push('12:00');draw();bind()};
+    document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{read();m.times.splice(+b.dataset.rm,1);draw();bind()});
+    $('#fc').onclick=closeSheet;
+    if($('#fd'))$('#fd').onclick=()=>{S.meds=S.meds.filter(x=>x.id!==m.id);persist();closeSheet();render()};
+    $('#mf').onsubmit=e=>{e.preventDefault();read();
+      if(!m.name){$('#ferr').textContent=t('needName');$('#f-name').focus();return}
+      if(!m.times.length){$('#ferr').textContent=t('needTime');return}
+      m.times=[...new Set(m.times)].sort((a,b)=>tm(a)-tm(b));if(m.rule==='days'&&!m.days.length)m.rule='daily';
+      const i=S.meds.findIndex(x=>x.id===m.id);if(i<0)S.meds.push(m);else S.meds[i]=m;persist();closeSheet();toast(t('saved'));render()}};
+  draw();bind();
+}
+
+/* Weight */
+function vWeight(){
+  const all=Object.entries(S.weights).sort((a,b)=>a[0]<b[0]?-1:1);
+  const from=period?addDays(today(),-(period-1)):'';const pts=all.filter(([d])=>!from||d>=from);
+  const w=pts.map(p=>p[1]);
+  const stat=w.length?[[t('st'),num(w[0])],[t('cur'),num(w.at(-1))],[t('chg'),(w.at(-1)-w[0]>0?'+':'')+num(w.at(-1)-w[0])],[t('low2'),num(Math.min(...w))],[t('high'),num(Math.max(...w))]]:[];
+  $('#v').innerHTML=`<div class="sec-h"><h2>${esc(t('weight'))}</h2></div>
+  <section class="card"><form id="wf" novalidate><div class="row"><div class="sp"><label for="w-kg" style="margin-top:0">${esc(t('weight'))} (${esc(t('kg'))})</label><input id="w-kg" type="number" step="0.1" min="20" max="300" inputmode="decimal" placeholder="82.5"></div>
+  <div class="sp"><label for="w-d" style="margin-top:0">${esc(t('date'))}</label><input id="w-d" type="date" value="${today()}" max="${today()}"></div></div>
+  <p class="err" id="werr" role="alert"></p><button class="pri" type="submit" style="width:100%">${esc(t('addW'))}</button></form></section>
+  <section class="card"><div class="seg" role="group">${[[7,'p7'],[30,'p30'],[90,'p90'],[0,'pAll']].map(([p,k])=>`<button data-p="${p}" aria-pressed="${p===period}">${esc(t(k))}</button>`).join('')}</div>
+  ${w.length?`<svg class="chart" id="chart" role="img" aria-label="${esc(t('weight'))}"></svg><div class="stats">${stat.map(([a,b])=>`<div><small>${esc(a)}</small><b>${esc(b)}</b> <small style="display:inline">${esc(t('kg'))}</small></div>`).join('')}</div>`:`<p class="mut">${esc(t('noW'))}</p>`}
+  <label for="w-target">${esc(t('target'))}</label><input id="w-target" type="number" step="0.1" inputmode="decimal" value="${esc(S.target)}"></section>
+  ${all.length?`<section class="card"><h3 style="font-size:16px;margin-bottom:6px">${esc(t('history'))}</h3>${all.slice(-7).reverse().map(([d,v])=>`<div class="wl"><span>${esc(fmtD(d))}</span><b>${esc(num(v))} ${esc(t('kg'))}</b></div>`).join('')}</section>`:''}`;
+  $('#wf').onsubmit=e=>{e.preventDefault();const v=parseFloat($('#w-kg').value);if(!(v>=20&&v<=300)){$('#werr').textContent=t('needW');$('#w-kg').focus();return}
+    S.weights[$('#w-d').value||today()]=Math.round(v*10)/10;persist();toast(t('saved'));render()};
+  $('#w-kg').oninput=()=>$('#werr').textContent='';
+  $('#w-target').onchange=e=>{S.target=e.target.value===''?'':+e.target.value;persist();render()};
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{period=+b.dataset.p;render()});
+  if(w.length)drawChart(pts);
+}
+function drawChart(pts){
+  const svg=$('#chart');const go=()=>{const W=svg.clientWidth||320,H=220,pl=40,pr=12,pt=14,pb=26;
+    const vals=pts.map(p=>p[1]).concat(S.target!==''?[+S.target]:[]);let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<1){hi+=.5;lo-=.5}const padv=(hi-lo)*.1;lo-=padv;hi+=padv;
+    const t0=pd(pts[0][0]).getTime(),t1=pd(pts.at(-1)[0]).getTime()||t0+1,span=Math.max(1,t1-t0);
+    const rtl=S.lang==='ar';const X=d=>{const f=(pd(d).getTime()-t0)/span;return rtl?W-pr-f*(W-pl-pr):pl+f*(W-pl-pr)};const Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+    const line=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+    const area=`${line}L${X(pts.at(-1)[0]).toFixed(1)},${H-pb}L${X(pts[0][0]).toFixed(1)},${H-pb}Z`;
+    const ax=rtl?W-pl+6:pl-6,anc=rtl?'start':'end';
+    const grid=[hi-padv,(hi+lo)/2,lo+padv].map(v=>`<line x1="${rtl?pr:pl}" x2="${rtl?W-pl:W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ax}" y="${Y(v)+4}" text-anchor="${anc}" font-size="12" fill="var(--mut)">${esc(num(v))}</text>`).join('');
+    const tg=S.target!==''?`<line x1="${rtl?pr:pl}" x2="${rtl?W-pl:W-pr}" y1="${Y(+S.target)}" y2="${Y(+S.target)}" stroke="var(--amb)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${rtl?pr+2:W-pr-2}" y="${Y(+S.target)-5}" text-anchor="${rtl?'start':'end'}" font-size="12" fill="var(--amb)">${esc(t('target').replace(/\s*\(.*\)/,''))} ${esc(num(+S.target))}</text>`:'';
+    const last=pts.at(-1);
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    svg.innerHTML=`${grid}<path d="${area}" fill="var(--gs)" opacity=".8"/>${tg}<path d="${line}" fill="none" stroke="var(--g)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(last[0])}" cy="${Y(last[1])}" r="5" fill="var(--g)" stroke="var(--card)" stroke-width="2"/>
+    <text x="${X(pts[0][0])}" y="${H-6}" text-anchor="${rtl?'end':'start'}" font-size="12" fill="var(--mut)">${esc(fmtD(pts[0][0],{day:'numeric',month:'short'}))}</text>
+    <text x="${X(last[0])}" y="${H-6}" text-anchor="${rtl?'start':'end'}" font-size="12" fill="var(--mut)">${esc(fmtD(last[0],{day:'numeric',month:'short'}))}</text>`};
+  go();if(drawChart.ro)drawChart.ro.disconnect();drawChart.ro=new ResizeObserver(go);drawChart.ro.observe(svg);
+}
+
+/* Reports: stored in IndexedDB on this device */
+let db=null;const mem=[];
+function idb(){return new Promise(r=>{try{const q=indexedDB.open('health-reminder-reports',1);q.onupgradeneeded=()=>q.result.createObjectStore('r',{keyPath:'id'});q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
+function allR(){return new Promise(r=>{if(!db)return r(mem.slice());try{const q=db.transaction('r').objectStore('r').getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>r(mem.slice())}catch(e){r(mem.slice())}})}
+function putR(x){return new Promise(r=>{if(!db){mem.push(x);return r()}try{const tx=db.transaction('r','readwrite');tx.objectStore('r').put(x);tx.oncomplete=()=>r();tx.onerror=()=>{mem.push(x);r()}}catch(e){mem.push(x);r()}})}
+function delR(id){return new Promise(r=>{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1);if(!db)return r();try{const tx=db.transaction('r','readwrite');tx.objectStore('r').delete(id);tx.oncomplete=()=>r();tx.onerror=()=>r()}catch(e){r()}})}
+function clearR(){return new Promise(r=>{mem.length=0;if(!db)return r();try{const tx=db.transaction('r','readwrite');tx.objectStore('r').clear();tx.oncomplete=()=>r();tx.onerror=()=>r()}catch(e){r()}})}
+const urls=[];
+async function vReports(){
+  urls.splice(0).forEach(u=>URL.revokeObjectURL(u));
+  const list=(await allR()).sort((a,b)=>a.date<b.date?1:-1);if(view!=='reports')return;
+  for(const id of [...sel])if(!list.some(r=>r.id===id))sel.delete(id);
+  $('#v').innerHTML=`<div class="sec-h"><h2>${esc(t('reports'))}</h2><button class="pri" id="addR">+ ${esc(t('addR'))}</button></div>
+  ${list.length?`<section class="card"><div class="row" style="margin-bottom:6px"><label class="row" style="margin:0;color:var(--ink);gap:10px"><input type="checkbox" id="selAll" style="width:22px;height:22px;min-height:0;accent-color:var(--g)" ${sel.size===list.length?'checked':''}>${esc(t('selAll'))}</label></div>
+  ${list.map(r=>{let th=r.mime==='application/pdf'?'PDF':'IMG';if(r.mime.startsWith('image/')){const u=URL.createObjectURL(new Blob([r.buf],{type:r.mime}));urls.push(u);th=`<img src="${u}" alt="">`}
+    return `<div class="rep"><input type="checkbox" data-sel="${esc(r.id)}" aria-label="${esc(r.title)}" ${sel.has(r.id)?'checked':''}><div class="thumb">${th}</div><div class="sp"><h3 style="font-size:16px">${esc(r.title)}</h3><div class="mut">${esc([fmtD(r.date),t('types')[r.type],r.clinic].filter(Boolean).join(' · '))}</div></div><button class="ghost" data-delr="${esc(r.id)}" aria-label="${esc(t('del'))}" style="padding:0 12px">✕</button></div>`}).join('')}
+  </section><button class="pri" id="merge" style="width:100%;min-height:52px">${esc(t('merge',{n:sel.size||list.length}))}</button>`
+  :`<section class="card"><p class="mut">${esc(t('noR'))}</p></section>`}`;
+  $('#addR').onclick=repForm;
+  if(!list.length)return;
+  $('#selAll').onchange=e=>{sel=e.target.checked?new Set(list.map(r=>r.id)):new Set();vReports()};
+  document.querySelectorAll('[data-sel]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.sel):sel.delete(c.dataset.sel);$('#merge').textContent=t('merge',{n:sel.size||list.length});$('#selAll').checked=sel.size===list.length});
+  document.querySelectorAll('[data-delr]').forEach(b=>b.onclick=async()=>{sel.delete(b.dataset.delr);await delR(b.dataset.delr);vReports()});
+  $('#merge').onclick=async()=>{const ids=sel.size?[...sel]:list.map(r=>r.id);const b=$('#merge');b.disabled=true;b.textContent=t('building');
+    try{const {bytes,failed}=await merge(list.filter(r=>ids.includes(r.id)));const ok=await saveFile(`Medical reports ${today()}.pdf`,bytes,'application/pdf');
+      toast(failed.length?t('skippedFiles',{n:failed.join(', ')}):ok?t('pdfDone'):t('pdfFail'))}catch(e){toast(t('pdfFail'))}
+    b.disabled=false;b.textContent=t('merge',{n:sel.size||list.length})};
+}
+function repForm(){
+  openSheet(`<form id="rf" novalidate><h2>${esc(t('addR'))}</h2>
+  <label for="r-file">${esc(t('file'))}</label><input id="r-file" type="file" accept="image/*,application/pdf">
+  <label for="r-title">${esc(t('title'))}</label><input id="r-title" placeholder="Blood test">
+  <div class="row"><div class="sp"><label for="r-date">${esc(t('date'))}</label><input id="r-date" type="date" value="${today()}"></div>
+  <div class="sp"><label for="r-type">${esc(t('type'))}</label><select id="r-type">${t('types').map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('')}</select></div></div>
+  <label for="r-clinic">${esc(t('clinic'))}</label><input id="r-clinic">
+  <label for="r-notes">${esc(t('notes'))}</label><input id="r-notes">
+  <p class="err" id="rerr" role="alert"></p>
+  <div class="row" style="margin-top:8px"><button class="pri sp" type="submit">${esc(t('save'))}</button><button type="button" class="ghost" id="rc">${esc(t('cancel'))}</button></div></form>`);
+  $('#rc').onclick=closeSheet;
+  $('#r-file').onchange=e=>{$('#rerr').textContent='';const f=e.target.files[0];if(f&&!$('#r-title').value)$('#r-title').value=f.name.replace(/\.[^.]+$/,'')};
+  $('#r-title').oninput=()=>$('#rerr').textContent='';
+  $('#rf').onsubmit=async e=>{e.preventDefault();const f=$('#r-file').files[0];
+    if(!f){$('#rerr').textContent=t('needFile');return}
+    if(!$('#r-title').value.trim()){$('#rerr').textContent=t('needTitle');$('#r-title').focus();return}
+    const mime=f.type||(f.name.toLowerCase().endsWith('.pdf')?'application/pdf':'image/jpeg');
+    await putR({id:uid(),title:$('#r-title').value.trim(),date:$('#r-date').value||today(),type:+$('#r-type').value,clinic:$('#r-clinic').value.trim(),notes:$('#r-notes').value.trim(),mime,buf:await f.arrayBuffer(),added:Date.now()});
+    closeSheet();toast(t('saved'));vReports()};
+}
+async function toJpeg(r){const blob=new Blob([r.buf],{type:r.mime});let img;
+  try{img=await createImageBitmap(blob)}catch(e){img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(blob)})}
+  const max=2000,s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  const out=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88));return new Uint8Array(await out.arrayBuffer())}
+async function coverPng(list){
+  const W=1240,H=1754,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const rtl=S.lang==='ar';
+  try{await document.fonts.load('48px "IBM Plex Sans Arabic"')}catch(e){}
+  const F=(s,w=400)=>`${w} ${s}px "IBM Plex Sans Arabic", system-ui, sans-serif`;
+  x.direction=rtl?'rtl':'ltr';x.textAlign=rtl?'right':'left';const X0=rtl?W-110:110;
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.fillStyle='#1f9d6b';x.fillRect(0,0,W,250);
+  x.fillStyle='#ffffff';x.font=F(40,500);x.fillText(t('app'),X0,140);
+  x.fillStyle='#14201a';x.font=F(76,600);x.fillText(t('cover'),X0,400);
+  x.font=F(34);x.fillStyle='#5b6a62';
+  let y=470;if(S.profile.name){x.fillText(S.profile.name,X0,y);y+=56}
+  x.fillText(`${t('created')}: ${fmtD(today(),{day:'numeric',month:'long',year:'numeric'})}`,X0,y);y+=110;
+  x.fillStyle='#14201a';x.font=F(40,600);x.fillText(t('contents'),X0,y);y+=30;
+  x.strokeStyle='#e1e8e4';x.lineWidth=2;
+  list.forEach((r,i)=>{if(y>H-140)return;y+=74;x.beginPath();x.moveTo(110,y-50);x.lineTo(W-110,y-50);x.stroke();
+    x.fillStyle='#14201a';x.font=F(32,500);const line=`${i+1}. ${r.title}`;x.fillText(line.length>48?line.slice(0,47)+'…':line,X0,y);
+    x.fillStyle='#5b6a62';x.font=F(26);x.fillText([fmtD(r.date),t('types')[r.type],r.clinic].filter(Boolean).join(' · '),X0,y+38);y+=38});
+  const b=await new Promise(ok=>c.toBlob(ok,'image/png'));return new Uint8Array(await b.arrayBuffer())}
+async function merge(list){
+  if(!window.PDFLib)throw new Error('pdf-lib');
+  const {PDFDocument}=PDFLib;const out=await PDFDocument.create();const A4=[595.28,841.89],M=28,failed=[];
+  list=list.slice().sort((a,b)=>a.date<b.date?-1:1);
+  const cv=await out.embedPng(await coverPng(list));out.addPage(A4).drawImage(cv,{x:0,y:0,width:A4[0],height:A4[1]});
+  for(const r of list){try{
+    if(r.mime==='application/pdf'){const src=await PDFDocument.load(r.buf,{ignoreEncryption:true});(await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p))}
+    else{const im=await out.embedJpg(await toJpeg(r));const pg=out.addPage(A4);const s=Math.min((A4[0]-2*M)/im.width,(A4[1]-2*M)/im.height);const w=im.width*s,h=im.height*s;pg.drawImage(im,{x:(A4[0]-w)/2,y:(A4[1]-h)/2,width:w,height:h})}
+  }catch(e){failed.push(r.title)}}
+  out.setTitle(t('cover'));return {bytes:await out.save(),failed}}
+
+let DL=null;try{window.claude?.use?.('downloads')?.then(d=>DL=d).catch(()=>{})}catch(e){}
+/* Phone (Capacitor) features */
+const CAP=window.Capacitor,NATIVE=!!CAP?.isNativePlatform?.(),PL=CAP?.Plugins||{},LN=NATIVE?PL.LocalNotifications:null;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let notifOK=false,exactOK=false,rsT=null;
+function nid(s){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))|0;return Math.abs(h)%2000000000+1}
+function resched(){if(!LN)return;clearTimeout(rsT);rsT=setTimeout(doResched,400)}
+async function doResched(){try{
+  const pend=await LN.getPending();if(pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+  const now=Date.now(),iv=S.interval*6e4,list=[];
+  for(const d of [today(),addDays(today(),1)])for(const x of dosesFor(d)){
+    const l=S.logs[x.key];if(l&&(l.s==='taken'||l.s==='skipped'))continue;
+    const at0=pd(d);const[h,mi]=x.t.split(':').map(Number);at0.setHours(h,mi,0,0);let t0=at0.getTime();
+    const nx=[...x.m.times].sort((a,b)=>tm(a)-tm(b)).find(y=>tm(y)>tm(x.t));let stop=t0+6*36e5;
+    if(nx){const e=pd(d);const[h2,m2]=nx.split(':').map(Number);e.setHours(h2,m2,0,0);stop=Math.min(stop,e.getTime())}
+    if(l?.s==='snoozed'&&l.u>t0)t0=l.u;
+    for(let i=0,at=t0;at<stop&&i<40;i++,at+=iv){if(at<now+3000)continue;
+      list.push({id:nid(x.key+'#'+i),title:t('app'),body:t('doseBody'),channelId:'doses',actionTypeId:'DOSE',sound:'chime.wav',smallIcon:'ic_stat_pill',iconColor:'#1f9d6b',
+        extra:{k:x.key},autoCancel:true,isExactNotification:exactOK,schedule:{at:new Date(at),allowWhileIdle:true}})}}
+  list.sort((a,b)=>a.schedule.at-b.schedule.at);
+  if(list.length)await LN.schedule({notifications:list.slice(0,400)});
+}catch(e){console.warn('reminders',e)}}
+async function permState(){if(!LN)return;try{notifOK=(await LN.checkPermissions()).display==='granted'}catch(e){}
+  try{exactOK=(await LN.checkExactNotificationSetting()).exact_alarm==='granted'}catch(e){exactOK=true}}
+async function nativeSetup(){if(!LN)return;try{
+  await LN.createChannel({id:'doses',name:'Dose reminders',description:'Medicine dose reminders',importance:5,visibility:1,sound:'chime.wav',vibration:true,lights:true,lightColor:'#1f9d6b'});
+  await LN.registerActionTypes({types:[{id:'DOSE',actions:[{id:'taken',title:t('taken')},{id:'snooze',title:t('snooze')}]}]});
+  let p=await LN.checkPermissions();if(p.display!=='granted'&&p.display!=='denied')p=await LN.requestPermissions();
+  await permState();
+  LN.addListener('localNotificationActionPerformed',a=>{const k=a.notification?.extra?.k;view='today';vd=today();
+    if(k&&a.actionId==='taken')setDose(k,'taken');
+    else if(k&&a.actionId==='snooze'){S.logs[k]={s:'snoozed',u:Date.now()+S.interval*6e4};persist()}
+    LN.removeAllDeliveredNotifications().catch(()=>{});render()});
+  PL.App?.addListener('resume',async()=>{lockIfAway();await permState();render();resched()});
+  PL.App?.addListener('pause',()=>{hiddenAt=Date.now()});
+  resched();
+}catch(e){console.warn('setup',e)}}
+async function testReminder(){if(!LN)return;try{await LN.schedule({notifications:[{id:999999,title:t('app'),body:t('doseBody'),channelId:'doses',sound:'chime.wav',smallIcon:'ic_stat_pill',iconColor:'#1f9d6b',isExactNotification:exactOK,schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}}]});toast(t('testSent'))}catch(e){toast(String(e?.message||e))}}
+
+/* iPhone Calendar backup (.ics) */
+function icsText(){
+  const D=s=>s.replace(/-/g,''),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),BY=['SU','MO','TU','WE','TH','FR','SA'];
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Health Reminder//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Health Reminder'];
+  for(const m of S.meds){if(m.end&&m.end<today())continue;const st=m.start&&m.start>today()?m.start:today();
+    for(const x of m.times){let first=st;if(m.rule==='every'){let g=0;while(!activeOn(m,first)&&g++<62)first=addDays(first,1)}
+      let rr=m.rule==='days'?`FREQ=WEEKLY;BYDAY=${m.days.map(d=>BY[d]).join(',')}`:m.rule==='every'?`FREQ=DAILY;INTERVAL=${Math.max(1,+m.every||1)}`:'FREQ=DAILY';
+      if(m.end)rr+=`;UNTIL=${D(m.end)}T235959`;
+      const T=x.replace(':','')+'00';
+      L.push('BEGIN:VEVENT',`UID:${m.id}-${x.replace(':','')}@health-reminder`,`DTSTAMP:${stamp}`,`DTSTART:${D(first)}T${T}`,'DURATION:PT5M',`RRULE:${rr}`,
+        `SUMMARY:${t('app')}: ${t('doseBody').split('.')[0]}`,`DESCRIPTION:${t('doseBody')}`,'TRANSP:TRANSPARENT',
+        'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t('app')}`,'TRIGGER:PT0S','END:VALARM',
+        'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t('app')}`,`TRIGGER:PT${S.interval}M`,'END:VALARM','END:VEVENT')}}
+  L.push('END:VCALENDAR');return L.join('\r\n')+'\r\n'}
+async function calendarExport(){const txt=icsText();
+  if(IOS){const u=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));const a=document.createElement('a');a.href=u;a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast(t('calSaved'));return}
+  const ok=await saveFile('Health Reminder.ics',new TextEncoder().encode(txt),'text/calendar');toast(ok?t('calSaved'):t('pdfFail'))}
+
+/* App lock (PIN, stored only as a salted hash) */
+let hiddenAt=0,locked=false;
+async function hashPin(pin,salt){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function lockIfAway(){if(S.lock&&hiddenAt&&Date.now()-hiddenAt>60000)showLock()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else lockIfAway()});
+function showLock(){if(!S.lock||locked)return;locked=true;closeSheet();
+  const el=document.createElement('div');el.id='lock';el.className='lock';
+  el.innerHTML=`<form id="lf" novalidate><div class="logo" style="margin:0 auto 16px;width:64px;height:64px;border-radius:18px"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" style="width:36px;height:36px;stroke:#fff">${ICON.meds}</svg></div>
+  <h2 style="text-align:center;font-size:22px">${esc(t('app'))}</h2><label for="l-pin" style="text-align:center">${esc(t('enterPin'))}</label>
+  <input id="l-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="text-align:center;font-size:24px;letter-spacing:8px">
+  <p class="err" id="lerr" role="alert" style="text-align:center"></p><button class="pri" type="submit" style="width:100%">${esc(t('unlock'))}</button>
+  <button type="button" class="ghost" id="lforgot" style="width:100%;margin-top:10px;border:0;color:var(--mut)">${esc(t('forgot'))}</button></form>`;
+  document.body.append(el);const pin=el.querySelector('#l-pin');pin.focus();
+  pin.oninput=()=>el.querySelector('#lerr').textContent='';
+  el.querySelector('#lf').onsubmit=async e=>{e.preventDefault();if(await hashPin(pin.value,S.lock.salt)===S.lock.hash){el.remove();locked=false;render()}else{el.querySelector('#lerr').textContent=t('wrongPin');pin.value='';pin.focus()}};
+  el.querySelector('#lforgot').onclick=()=>{el.querySelector('#lf').innerHTML=`<h2>${esc(t('forgot'))}</h2><p>${esc(t('forgotQ'))}</p><div class="row"><button type="button" class="pri sp" id="fy" style="background:var(--red)">${esc(t('del'))}</button><button type="button" class="ghost" id="fn">${esc(t('cancel'))}</button></div>`;
+    el.querySelector('#fn').onclick=()=>{el.remove();locked=false;showLock()};
+    el.querySelector('#fy').onclick=async()=>{S=blank();persist();await clearR();el.remove();locked=false;view='today';render()}}}
+function pinForm(){openSheet(`<form id="pf" novalidate><h2>${esc(t(S.lock?'lockChange':'lockSet'))}</h2>
+  <label for="p1">${esc(t('pin'))}</label><input id="p1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8">
+  <label for="p2">${esc(t('pin2'))}</label><input id="p2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8">
+  <p class="err" id="perr" role="alert"></p><div class="row"><button class="pri sp" type="submit">${esc(t('save'))}</button><button type="button" class="ghost" id="pc">${esc(t('cancel'))}</button></div></form>`);
+  $('#pc').onclick=closeSheet;$('#pane').oninput=()=>$('#perr').textContent='';
+  $('#pf').onsubmit=async e=>{e.preventDefault();const a=$('#p1').value,b=$('#p2').value;
+    if(!/^\d{4,8}$/.test(a)){$('#perr').textContent=t('pinBad');return}if(a!==b){$('#perr').textContent=t('pinMismatch');return}
+    const salt=uid()+uid();S.lock={salt,hash:await hashPin(a,salt)};persist();closeSheet();toast(t('saved'));render()}}
+
+async function saveFile(name,bytes,type){
+  if(NATIVE&&PL.Filesystem&&PL.Share){try{let bin='';const u=new Uint8Array(bytes);for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+    const r=await PL.Filesystem.writeFile({path:name,data:btoa(bin),directory:'CACHE'});await PL.Share.share({title:name,url:r.uri,dialogTitle:name});return true}
+    catch(e){return !/cancel/i.test(String(e?.message||e))?false:false}}
+  const blob=new Blob([bytes],{type});
+  if(DL){try{await DL.save({filename:name,data:blob});return true}catch(e){try{await DL.save({filename:name,data:bytes});return true}catch(e2){return false}}}
+  try{const f=new File([blob],name,{type});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e?.name==='AbortError')return false}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e4);return true}catch(e){return false}}
+
+/* Settings */
+function vSettings(){
+  const p=S.profile;const f=(id,k,v,type='text')=>`<label for="${id}">${esc(t(k))}</label><input id="${id}" type="${type}" value="${esc(v)}" data-pf="${k==='pname'?'name':k}">`;
+  $('#v').innerHTML=`<div class="sec-h"><h2>${esc(t('settings'))}</h2></div>
+  <section class="card"><h3 style="font-size:16px">${esc(t('profile'))}</h3>
+  ${f('s-name','pname',p.name)}${f('s-dob','dob',p.dob,'date')}
+  <label for="s-blood">${esc(t('blood'))}</label><select id="s-blood" data-pf="blood">${['','A+','A-','B+','B-','AB+','AB-','O+','O-'].map(b=>`<option ${b===p.blood?'selected':''}>${b}</option>`).join('')}</select>
+  ${f('s-all','allergies',p.allergies)}${f('s-em','emergency',p.emergency,'tel')}</section>
+  <section class="card"><label for="s-lang" style="margin-top:0">${esc(t('lang'))}</label><select id="s-lang"><option value="en" ${S.lang==='en'?'selected':''}>English</option><option value="ar" ${S.lang==='ar'?'selected':''}>العربية</option></select>
+  <label for="s-int">${esc(t('interval'))}</label><select id="s-int">${[5,10,15,30].map(n=>`<option value="${n}" ${S.interval===n?'selected':''}>${esc(t('min',{n}))}</option>`).join('')}</select>
+  </section>
+  ${NATIVE?`<section class="card"><h3 style="font-size:16px;margin-bottom:10px">${esc(t('remH'))}</h3>
+    <div class="row" style="margin-bottom:8px"><span class="tag ${notifOK?'':'red'}">${esc(t(notifOK?'notifOk':'notifAllow'))}</span><span class="tag ${exactOK?'':'amb'}">${esc(t(exactOK?'exactOk':'exactAllow'))}</span></div>
+    ${notifOK?'':`<button class="pri" id="nAllow" style="width:100%;margin-bottom:8px">${esc(t('notifAllow'))}</button>`}
+    ${exactOK?'':`<button class="sec" id="eAllow" style="width:100%;margin-bottom:8px">${esc(t('exactAllow'))}</button>`}
+    <button class="ghost" id="nTest" style="width:100%">${esc(t('test'))}</button>
+    <p class="mut" style="margin:10px 0 0">${esc(t('batteryTip'))}</p></section>`
+  :`<section class="card"><h3 style="font-size:16px;margin-bottom:10px">${esc(t('cal'))}</h3>
+    <button class="pri" id="calB" style="width:100%">${esc(t('calBtn'))}</button>
+    <p class="mut" style="margin:10px 0 0">${esc(t('calTip'))}</p><p class="mut" style="margin:6px 0 0">${esc(t('focusTip'))}</p>
+    ${STANDALONE?'':`<p class="mut" style="margin:6px 0 0">${esc(t('install'))}</p>`}</section>`}
+  <section class="card"><h3 style="font-size:16px;margin-bottom:6px">${esc(t('lockH'))}</h3><p class="mut" style="margin:0 0 10px">${esc(t(S.lock?'lockOn':'lockOffT'))}</p>
+    <div class="row"><button class="sec sp" id="pinB">${esc(t(S.lock?'lockChange':'lockSet'))}</button>${S.lock?`<button class="ghost" id="pinOff">${esc(t('lockOff'))}</button>`:''}</div></section>
+  <section class="card"><h3 style="font-size:16px;margin-bottom:10px">${esc(t('backup'))}</h3>
+  <div class="row"><button class="sec sp" id="exp">${esc(t('exp'))}</button><label class="ghost sp" style="margin:0;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;cursor:pointer;color:var(--ink);border:1px solid var(--line)">${esc(t('imp'))}<input type="file" id="imp" accept="application/json,.json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+  <button class="ghost" id="clr" style="width:100%;margin-top:10px;color:var(--red)">${esc(t('clear'))}</button></section>
+  <p class="mut" style="text-align:center">${esc(t('ver'))}</p>`;
+  document.querySelectorAll('[data-pf]').forEach(e=>e.onchange=()=>{S.profile[e.dataset.pf]=e.value.trim();persist();render()});
+  $('#s-lang').onchange=e=>{S.lang=e.target.value;persist();render();if(LN)LN.registerActionTypes({types:[{id:'DOSE',actions:[{id:'taken',title:t('taken')},{id:'snooze',title:t('snooze')}]}]}).catch(()=>{})};
+  $('#pinB').onclick=pinForm;if($('#pinOff'))$('#pinOff').onclick=()=>{delete S.lock;persist();render()};
+  if($('#calB'))$('#calB').onclick=calendarExport;
+  if($('#nTest'))$('#nTest').onclick=testReminder;
+  if($('#nAllow'))$('#nAllow').onclick=async()=>{try{await LN.requestPermissions()}catch(e){}await permState();render();resched()};
+  if($('#eAllow'))$('#eAllow').onclick=async()=>{try{await LN.changeExactNotificationSetting()}catch(e){}await permState();render();resched()};
+  $('#s-int').onchange=e=>{S.interval=+e.target.value;persist();toast(t('saved'))};
+  $('#exp').onclick=async()=>{const {v,lang,interval,meds,logs,weights,target,profile}=S;const ok=await saveFile(`Health Reminder backup ${today()}.json`,new TextEncoder().encode(JSON.stringify({app:'health-reminder',v,lang,interval,meds,logs,weights,target,profile},null,1)),'application/json');toast(ok?t('saved'):t('pdfFail'))};
+  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!=='health-reminder'||!Array.isArray(d.meds))throw 0;
+    S={...blank(),...d,sample:false};delete S.app;persist();toast(t('restored'));render()}catch(x){toast(t('badFile'))}};
+  $('#clr').onclick=()=>{openSheet(`<h2>${esc(t('clear'))}</h2><p>${esc(t('clearQ'))}</p><div class="row"><button class="pri sp" id="cy" style="background:var(--red)">${esc(t('del'))}</button><button class="ghost" id="cn">${esc(t('cancel'))}</button></div>`);
+    $('#cn').onclick=closeSheet;$('#cy').onclick=async()=>{S=blank();persist();await clearR();sel=new Set();closeSheet();view='today';render()}};
+}
+
+/* Keep the view current while the app stays open */
+setInterval(()=>{if(view==='today'&&$('#sheet').hidden)render()},60000);
+
+async function start(d){S=load()||(NATIVE||STANDALONE||location.hostname.endsWith('github.io')?blank():seed());if(d?.v&&VIEWS.includes(d.v))view=d.v;render();if(S.lock)showLock();
+  if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  await nativeSetup();await idb();if(view==='reports')vReports()}
+window.claude?.hot?.snapshot?.(()=>({v:view}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script src="lib/pdf-lib.min.js"></script>
+</body>
+</html>
